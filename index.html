@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Halfvlakken Oefenen</title>
+    <!-- MathJax voor wiskundige formules -->
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <!-- Tailwind CSS voor styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f0f4f8 0%, #d9e2ec 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .container-app {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            width: 95vw;
+            max-width: 1200px;
+            max-height: 90vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .content-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .step-box {
+            border-left: 4px solid #3b82f6;
+            background: #eff6ff;
+            padding: 10px 15px;
+            margin-bottom: 10px;
+            border-radius: 0 8px 8px 0;
+        }
+        .graph-container {
+            position: relative;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+        .hidden { display: none; }
+        .invisible-plot { opacity: 0; transition: opacity 0.3s; }
+        .visible-plot { opacity: 1; }
+        
+        @media (max-width: 768px) {
+            .content-area { grid-template-columns: 1fr; }
+            .container-app { max-height: none; height: auto; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container-app">
+    <!-- Header -->
+    <div class="p-6 border-b border-gray-100 flex justify-between items-center bg-white sticky top-0 z-10">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Halfvlakken tekenen</h1>
+            <p class="text-sm text-gray-500 italic">Oefen met het tekenen van het halfvlak dat bij een ongelijkheid hoort. Natuurlijk schrijf je je berekeningen op!</p>
+        </div>
+        <button onclick="generateQuestion()" class="btn-primary">Nieuwe Vraag</button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="content-area">
+        <!-- Linkerkolom: Vraag en Berekening -->
+        <div id="question-column" class="flex flex-col">
+            <div id="question-card" class="p-6 bg-yellow-50 rounded-xl border-2 border-yellow-200 mb-4 cursor-pointer hover:shadow-md transition-shadow" onclick="toggleSolution()">
+                <p class="text-lg font-medium text-gray-700 mb-2">Vraag:</p>
+                <div id="math-question" class="text-3xl font-bold text-blue-600 text-center py-4">
+                    <!-- Vraag komt hier -->
+                </div>
+                <p class="text-sm text-center text-gray-500 mt-2">Klik op dit blok om de uitwerking en het halfvlak te bekijken.</p>
+            </div>
+
+            <div id="solution-area" class="hidden">
+                <h3 class="text-xl font-bold mb-4 text-gray-800">Stapsgewijze Berekening:</h3>
+                
+                <div class="step-box">
+                    <strong>Stap 1: Snijpunt met de y-as</strong>
+                    <div id="step-1-math"></div>
+                </div>
+
+                <div class="step-box" style="border-left-color: #10b981; background: #ecfdf5;">
+                    <strong>Stap 2: Snijpunt met de x-as</strong>
+                    <div id="step-2-math"></div>
+                </div>
+
+                <div class="step-box" style="border-left-color: #f59e0b; background: #fffbeb;">
+                    <strong>Stap 3: Lijn tekenen</strong>
+                    <div id="step-3-math"></div>
+                </div>
+
+                <div class="step-box" style="border-left-color: #ef4444; background: #fef2f2;">
+                    <strong>Stap 4: Controlepunt (0,0)</strong>
+                    <div id="step-4-math"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Rechterkolom: Grafiek -->
+        <div class="graph-container p-4" id="graph-column">
+            <svg id="svg-graph" width="450" height="450" viewBox="-240 -240 480 480">
+                <!-- Grid Lines -->
+                <g id="grid-lines" stroke="#e2e8f0" stroke-width="1"></g>
+                <!-- Labels for axes -->
+                <g id="axis-labels" font-size="10" fill="#94a3b8"></g>
+                
+                <!-- Axes -->
+                <line x1="-220" y1="0" x2="220" y2="0" stroke="#475569" stroke-width="2" />
+                <line x1="0" y1="-220" x2="0" y2="220" stroke="#475569" stroke-width="2" />
+                <!-- Axis Names -->
+                <text x="225" y="5" font-size="14" fill="#475569" font-weight="bold">x</text>
+                <text x="5" y="-225" font-size="14" fill="#475569" font-weight="bold">y</text>
+                
+                <!-- Plot elements (initially hidden) -->
+                <g id="plot-elements" class="invisible-plot">
+                    <path id="shading" fill="rgba(59, 130, 246, 0.25)" />
+                    <line id="boundary-line" stroke="#2563eb" stroke-width="3" />
+                    <circle id="point-y" r="6" fill="#3b82f6" />
+                    <circle id="point-x" r="6" fill="#10b981" />
+                    <circle id="point-zero" cx="0" cy="0" r="4" fill="#ef4444" />
+                </g>
+            </svg>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentQ = {};
+    const scale = 20; // 1 eenheid = 20 pixels
+
+    // Hulpfunctie om getallen naar string met komma te converteren
+    function formatNum(n) {
+        return n.toString().replace('.', ',');
+    }
+
+    function generateQuestion() {
+        const possiblePoints = [-8, -6, -5, -4, -3, -2, 2, 3, 4, 5, 6, 8];
+        const xs = possiblePoints[Math.floor(Math.random() * possiblePoints.length)];
+        const ys = possiblePoints[Math.floor(Math.random() * possiblePoints.length)];
+        
+        // We willen ax + by = c, waarbij x_snijpunt = c/a en y_snijpunt = c/b.
+        // Om gehele snijpunten te houden maar decimale coëfficiënten te hebben, 
+        // kunnen we een factor f introduceren (bijv. 0,5 of 1,2 of 1,5).
+        const factors = [0.5, 0.8, 1.2, 1.5, 2.5, 0.4];
+        const f = factors[Math.floor(Math.random() * factors.length)];
+
+        // Basisgetallen voor gehele snijpunten (ys * x + xs * y = xs * ys)
+        // Nu alles vermenigvuldigen met f
+        currentQ.a = Number((ys * f).toFixed(1));
+        currentQ.b = Number((xs * f).toFixed(1));
+        currentQ.c = Number((xs * ys * f).toFixed(1));
+
+        currentQ.type = Math.random() > 0.5 ? '<=' : '>=';
+        currentQ.xs = xs;
+        currentQ.ys = ys;
+
+        renderQuestion();
+        resetUI();
+    }
+
+    function renderQuestion() {
+        const aDisp = currentQ.a === 1 ? '' : (currentQ.a === -1 ? '-' : formatNum(currentQ.a));
+        const bAbs = Math.abs(currentQ.b);
+        const bSign = currentQ.b >= 0 ? '+' : '-';
+        const bDisp = bAbs === 1 ? '' : formatNum(bAbs);
+        
+        const symbol = currentQ.type === '<=' ? '\\le' : '\\ge';
+        
+        document.getElementById('math-question').innerHTML = `\\( ${aDisp}x ${bSign} ${bDisp}y ${symbol} ${formatNum(currentQ.c)} \\)`;
+        
+        // Stap 1: x=0
+        document.getElementById('step-1-math').innerHTML = `
+            Vul \\( x = 0 \\) in: \\( ${formatNum(currentQ.b)}y = ${formatNum(currentQ.c)} \\implies y = \\frac{${formatNum(currentQ.c)}}{${formatNum(currentQ.b)}} = ${currentQ.ys} \\) <br>
+            Snijpunt y-as: \\( (0, ${currentQ.ys}) \\)
+        `;
+
+        // Stap 2: y=0
+        document.getElementById('step-2-math').innerHTML = `
+            Vul \\( y = 0 \\) in: \\( ${formatNum(currentQ.a)}x = ${formatNum(currentQ.c)} \\implies x = \\frac{${formatNum(currentQ.c)}}{${formatNum(currentQ.a)}} = ${currentQ.xs} \\) <br>
+            Snijpunt x-as: \\( (${currentQ.xs}, 0) \\)
+        `;
+
+        // Stap 3: Lijn
+        document.getElementById('step-3-math').innerHTML = `
+            Teken de lijn door de punten \\( (0, ${currentQ.ys}) \\) en \\( (${currentQ.xs}, 0) \\).
+        `;
+
+        // Stap 4: (0,0)
+        const isCorrect = currentQ.type === '<=' ? (0 <= currentQ.c) : (0 >= currentQ.c);
+        const symbolText = currentQ.type === '<=' ? '\\le' : '\\ge';
+        
+        const bOpSign = currentQ.b >= 0 ? '+' : '-';
+        const calcText = `${formatNum(currentQ.a)} \\cdot 0 ${bOpSign} ${formatNum(Math.abs(currentQ.b))} \\cdot 0`;
+
+        document.getElementById('step-4-math').innerHTML = `
+            Vul \\( (0,0) \\) in de ongelijkheid in: <br>
+            \\( ${calcText} ${symbolText} ${formatNum(currentQ.c)} \\) <br>
+            \\( 0 ${symbolText} ${formatNum(currentQ.c)} \\) is **${isCorrect ? 'WAAR' : 'ONWAAR'}**. <br>
+            De kant waar (0, 0) ${isCorrect ? 'ligt wordt dus' : 'NIET ligt wordt dus'} gearceerd.
+        `;
+
+        MathJax.typesetPromise();
+        drawGraph(isCorrect);
+    }
+
+    function drawGraph(isCorrect) {
+        const line = document.getElementById('boundary-line');
+        const shading = document.getElementById('shading');
+        const px = document.getElementById('point-x');
+        const py = document.getElementById('point-y');
+
+        // Bereken lijnpunten voor de grafiek op basis van de vergelijking
+        const x1 = -11, y1 = (currentQ.c - currentQ.a * x1) / currentQ.b;
+        const x2 = 11, y2 = (currentQ.c - currentQ.a * x2) / currentQ.b;
+
+        line.setAttribute('x1', x1 * scale);
+        line.setAttribute('y1', -y1 * scale);
+        line.setAttribute('x2', x2 * scale);
+        line.setAttribute('y2', -y2 * scale);
+
+        px.setAttribute('cx', currentQ.xs * scale);
+        px.setAttribute('cy', 0);
+        py.setAttribute('cx', 0);
+        py.setAttribute('cy', -currentQ.ys * scale);
+
+        const big = 220;
+        const corners = [
+            {x: -big, y: -big}, {x: big, y: -big}, 
+            {x: big, y: big}, {x: -big, y: big}
+        ];
+        
+        const inArea = (cx, cy) => {
+            const wy = -cy / scale;
+            const wx = cx / scale;
+            const val = currentQ.a * wx + currentQ.b * wy;
+            // Float precision fix voor de check
+            const epsilon = 0.0001;
+            if (currentQ.type === '<=') return val <= currentQ.c + epsilon;
+            return val >= currentQ.c - epsilon;
+        };
+
+        let pathPoints = [{x: x1 * scale, y: -y1 * scale}, {x: x2 * scale, y: -y2 * scale}];
+        corners.forEach(c => { if (inArea(c.x, c.y)) pathPoints.push(c); });
+
+        if (pathPoints.length > 2) {
+            const center = pathPoints.reduce((acc, p) => ({x: acc.x + p.x/pathPoints.length, y: acc.y + p.y/pathPoints.length}), {x:0, y:0});
+            pathPoints.sort((a, b) => Math.atan2(a.y - center.y, a.x - center.x) - Math.atan2(b.y - center.y, b.x - center.x));
+            shading.setAttribute('d', 'M ' + pathPoints.map(p => `${p.x} ${p.y}`).join(' L ') + ' Z');
+        }
+    }
+
+    function toggleSolution() {
+        const solArea = document.getElementById('solution-area');
+        const plotGroup = document.getElementById('plot-elements');
+        
+        if (solArea.classList.contains('hidden')) {
+            solArea.classList.remove('hidden');
+            plotGroup.classList.remove('invisible-plot');
+            plotGroup.classList.add('visible-plot');
+        } else {
+            solArea.classList.add('hidden');
+            plotGroup.classList.add('invisible-plot');
+            plotGroup.classList.remove('visible-plot');
+        }
+    }
+
+    function resetUI() {
+        document.getElementById('solution-area').classList.add('hidden');
+        const plotGroup = document.getElementById('plot-elements');
+        plotGroup.classList.add('invisible-plot');
+        plotGroup.classList.remove('visible-plot');
+    }
+
+    function createGrid() {
+        const grid = document.getElementById('grid-lines');
+        const labels = document.getElementById('axis-labels');
+        for (let i = -10; i <= 10; i++) {
+            let l1 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            l1.setAttribute("x1", i * scale); l1.setAttribute("y1", -220);
+            l1.setAttribute("x2", i * scale); l1.setAttribute("y2", 220);
+            if (i === 0) l1.setAttribute("stroke-width", "0");
+            grid.appendChild(l1);
+
+            let l2 = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            l2.setAttribute("x1", -220); l2.setAttribute("y1", i * scale);
+            l2.setAttribute("x2", 220); l2.setAttribute("y2", i * scale);
+            if (i === 0) l2.setAttribute("stroke-width", "0");
+            grid.appendChild(l2);
+
+            if (i !== 0) {
+                let tx = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                tx.setAttribute("x", i * scale); tx.setAttribute("y", 15);
+                tx.setAttribute("text-anchor", "middle");
+                tx.textContent = i;
+                labels.appendChild(tx);
+
+                let ty = document.createElementNS("http://www.w3.org/2000/svg", "text");
+                ty.setAttribute("x", -15); ty.setAttribute("y", -i * scale + 4);
+                ty.setAttribute("text-anchor", "end");
+                ty.textContent = i;
+                labels.appendChild(ty);
+            }
+        }
+    }
+
+    window.onload = () => {
+        createGrid();
+        generateQuestion();
+    };
+</script>
+
+</body>
+</html>
